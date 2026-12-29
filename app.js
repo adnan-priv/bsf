@@ -12,7 +12,7 @@
   };
 
   const PHOTO_IDS = Object.keys(PHOTOS);
-  const PHOTO_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp"];
+  const PHOTO_EXTENSIONS = [".jpeg", ".jpg", ".png", ".webp"];
   let currentLightboxIndex = 0;
 
   /* ---------------- Utility helpers ---------------- */
@@ -109,7 +109,34 @@
     const img = document.createElement("img");
     img.alt = photo.title;
     img.loading = "lazy";
+    img.decoding = "async";
     let extIndex = 0;
+
+    img.addEventListener("load", () => {
+      if (!img.naturalWidth || !img.naturalHeight) return;
+      const ratio = img.naturalWidth / img.naturalHeight;
+      const orient = ratio > 1.12 ? "landscape" : ratio < 0.88 ? "portrait" : "square";
+      slotEl.setAttribute("data-orient", orient);
+
+      // Adapt media frame aspect ratio smoothly (except lightbox media)
+      if (slotEl.id !== "lightbox-media") {
+        if (photoId === "closing-forever") {
+          const wrap = slotEl.closest(".closing-photo-wrap");
+          if (wrap) wrap.classList.toggle("is-portrait", orient === "portrait");
+          slotEl.style.aspectRatio =
+            orient === "portrait" ? "4 / 5" : orient === "square" ? "1 / 1" : "16 / 9";
+        } else if (photoId === "hero-cover") {
+          slotEl.style.aspectRatio =
+            orient === "landscape" ? "4 / 3" : orient === "square" ? "1 / 1" : "4 / 5";
+        } else if (orient === "landscape") {
+          slotEl.style.aspectRatio = ratio > 1.6 ? "16 / 10" : "4 / 3";
+        } else if (orient === "portrait") {
+          slotEl.style.aspectRatio = ratio < 0.65 ? "3 / 4" : "4 / 5";
+        } else {
+          slotEl.style.aspectRatio = "1 / 1";
+        }
+      }
+    });
 
     img.addEventListener("error", () => {
       extIndex += 1;
@@ -398,11 +425,13 @@
 
     function paintFoil(canvas, coverText) {
       const rect = canvas.parentElement.getBoundingClientRect();
-      const w = Math.max(240, Math.round(rect.width || 280));
-      const h = Math.max(170, Math.round(rect.height || 185));
-      canvas.width = w;
-      canvas.height = h;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(200, Math.round(rect.width || 280));
+      const h = Math.max(150, Math.round(rect.height || 185));
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
       const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       const grad = ctx.createLinearGradient(0, 0, w, h);
       grad.addColorStop(0, "#e9a5bd");
@@ -420,42 +449,66 @@
         ctx.fill();
       }
 
+      const titleSize = Math.max(14, Math.min(18, Math.round(w * 0.068)));
+      const subSize = Math.max(10.5, Math.min(12.5, Math.round(w * 0.044)));
       ctx.fillStyle = "#7a324d";
-      ctx.font = "italic 600 18px Georgia, serif";
+      ctx.font = `italic 600 ${titleSize}px Georgia, serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(coverText, w / 2, h / 2 - 8);
-      ctx.font = "500 12px system-ui, sans-serif";
+      ctx.fillText(coverText, w / 2, h / 2 - 9);
+      ctx.font = `500 ${subSize}px system-ui, sans-serif`;
       ctx.fillStyle = "rgba(122, 50, 77, 0.78)";
-      ctx.fillText("scratch with cursor or finger", w / 2, h / 2 + 16);
+      ctx.fillText("scratch with cursor or finger", w / 2, h / 2 + 15);
     }
 
     SCRATCH_CARDS.forEach((card) => {
       const canvas = $(`canvas[data-scratch-id="${card.id}"]`);
       const instantBtn = $(`button[data-instant-reveal="${card.id}"]`);
-      paintFoil(canvas, card.coverText);
-
       const ctx = canvas.getContext("2d");
       let scratching = false;
+      let startedScratching = false;
       let revealed = false;
+      let lastCssW = 0;
+
+      function repaintIfNeeded() {
+        if (revealed || startedScratching) return;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const w = Math.round(rect.width);
+        if (w < 40 || Math.abs(w - lastCssW) < 8) return;
+        lastCssW = w;
+        paintFoil(canvas, card.coverText);
+      }
+
+      repaintIfNeeded();
+
+      if ("ResizeObserver" in window) {
+        const ro = new ResizeObserver(repaintIfNeeded);
+        ro.observe(canvas.parentElement);
+      } else {
+        window.addEventListener("resize", repaintIfNeeded);
+      }
 
       function getPos(evt) {
         const r = canvas.getBoundingClientRect();
-        const pt = evt.touches ? evt.touches[0] : evt;
         return {
-          x: ((pt.clientX - r.left) / r.width) * canvas.width,
-          y: ((pt.clientY - r.top) / r.height) * canvas.height
+          x: evt.clientX - r.left,
+          y: evt.clientY - r.top
         };
       }
 
       function scratch(evt) {
         if (!scratching || revealed) return;
         evt.preventDefault();
+        startedScratching = true;
         const { x, y } = getPos(evt);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        ctx.save();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.globalCompositeOperation = "destination-out";
         ctx.beginPath();
         ctx.arc(x, y, 24, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
         checkProgress();
       }
 
@@ -463,11 +516,12 @@
         try {
           const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
           let cleared = 0;
-          const total = data.length / 4;
-          for (let i = 3; i < data.length; i += 32) {
+          let sampled = 0;
+          for (let i = 3; i < data.length; i += 64) {
+            sampled += 1;
             if (data[i] === 0) cleared += 1;
           }
-          if (cleared / (total / 8) > 0.44) reveal();
+          if (sampled > 0 && cleared / sampled > 0.44) reveal();
         } catch (_) {
           /* ignore */
         }
@@ -483,12 +537,16 @@
         showToast("Secret promise unlocked ♥");
       }
 
-      canvas.addEventListener("pointerdown", (e) => { scratching = true; scratch(e); });
-      window.addEventListener("pointerup", () => { scratching = false; });
+      canvas.addEventListener("pointerdown", (e) => {
+        scratching = true;
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+        scratch(e);
+      });
       canvas.addEventListener("pointermove", scratch);
-      canvas.addEventListener("touchstart", (e) => { scratching = true; scratch(e); }, { passive: false });
-      canvas.addEventListener("touchmove", scratch, { passive: false });
-      canvas.addEventListener("touchend", () => { scratching = false; });
+      const stopScratch = () => { scratching = false; };
+      canvas.addEventListener("pointerup", stopScratch);
+      canvas.addEventListener("pointercancel", stopScratch);
+      window.addEventListener("pointerup", stopScratch);
       instantBtn.addEventListener("click", reveal);
     });
   }
@@ -580,15 +638,30 @@
     function startStars() {
       const canvas = $("#star-canvas");
       const ctx = canvas.getContext("2d");
-      let w = (canvas.width = window.innerWidth);
-      let h = (canvas.height = window.innerHeight);
-      const stars = Array.from({ length: 110 }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
-        r: Math.random() * 1.9 + 0.4,
-        phase: Math.random() * Math.PI * 2,
-        speed: Math.random() * 0.025 + 0.008
-      }));
+      let w = 0;
+      let h = 0;
+      let stars = [];
+
+      function resizeStars() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = document.documentElement.clientWidth || window.innerWidth;
+        h = window.innerHeight;
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const count = Math.max(60, Math.min(150, Math.round((w * h) / 11000)));
+        stars = Array.from({ length: count }, () => ({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: Math.random() * 1.9 + 0.4,
+          phase: Math.random() * Math.PI * 2,
+          speed: Math.random() * 0.025 + 0.008
+        }));
+      }
+
+      resizeStars();
+      window.addEventListener("resize", resizeStars);
+      window.addEventListener("orientationchange", resizeStars);
 
       function draw() {
         ctx.clearRect(0, 0, w, h);
@@ -715,6 +788,7 @@
     const el = document.getElementById(id);
     if (!el) return;
     el.hidden = false;
+    document.documentElement.classList.add("modal-open");
     document.body.classList.add("modal-open");
   }
 
@@ -723,7 +797,10 @@
     if (!el) return;
     el.hidden = true;
     const anyOpen = ["lightbox-modal", "letter-modal", "secret-modal"].some((mid) => !document.getElementById(mid).hidden);
-    if (!anyOpen) document.body.classList.remove("modal-open");
+    if (!anyOpen) {
+      document.documentElement.classList.remove("modal-open");
+      document.body.classList.remove("modal-open");
+    }
   }
 
   /* ---------------- Welcome Curtain ---------------- */
@@ -742,10 +819,12 @@
       burstHearts(window.innerWidth * 0.5, window.innerHeight * 0.42, 26);
       setTimeout(() => {
         curtain.classList.add("is-opening");
+        document.documentElement.classList.remove("modal-open");
         document.body.classList.remove("modal-open");
       }, 620);
     }
 
+    document.documentElement.classList.add("modal-open");
     document.body.classList.add("modal-open");
     $("#wax-seal-btn").addEventListener("click", openSite);
     $("#enter-site-btn").addEventListener("click", openSite);
@@ -822,16 +901,24 @@
   function initPetalCanvas() {
     const canvas = $("#petal-canvas");
     const ctx = canvas.getContext("2d");
-    let w = (canvas.width = window.innerWidth);
-    let h = (canvas.height = window.innerHeight);
+    let w = 0;
+    let h = 0;
 
-    window.addEventListener("resize", () => {
-      w = canvas.width = window.innerWidth;
-      h = canvas.height = window.innerHeight;
-    });
+    function resizePetals() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = document.documentElement.clientWidth || window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    resizePetals();
+    window.addEventListener("resize", resizePetals);
+    window.addEventListener("orientationchange", resizePetals);
 
     const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const count = prefersReduced ? 6 : 22;
+    const count = prefersReduced ? 6 : w < 640 ? 14 : w > 1600 ? 28 : 22;
 
     for (let i = 0; i < count; i += 1) {
       petals.push({
@@ -957,6 +1044,12 @@
     });
     navLinks.addEventListener("click", (e) => {
       if (e.target.tagName === "A") {
+        navLinks.classList.remove("is-open");
+        menuBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+    window.addEventListener("resize", () => {
+      if (window.innerWidth > 920 && navLinks.classList.contains("is-open")) {
         navLinks.classList.remove("is-open");
         menuBtn.setAttribute("aria-expanded", "false");
       }
