@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="blush">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#fdf5f7" />
+  <title>For My Favorite Person — A Little Pink Universe</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23fce8ef'/%3E%3Cpath d='M32 49c-1 0-2-.4-2.8-1.1C18.4 38.3 12 32.3 12 24.4 12 18.6 16.5 14 22.1 14c3.5 0 6.8 1.7 9.9 4.8C35.1 15.7 38.4 14 41.9 14 47.5 14 52 18.6 52 24.4c0 7.9-6.4 13.9-17.2 23.5-.8.7-1.8 1.1-2.8 1.1z' fill='%23d87093'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Delicate falling petal & sparkle canvas -->
+  <canvas id="petal-canvas" aria-hidden="true"></canvas>
+
+  <!-- Subtle grain overlay -->
+  <div class="paper-grain" aria-hidden="true"></div>
+
+  <!-- Scroll reading progress bar -->
+  <div class="reading-progress" aria-hidden="true">
+    <div id="reading-progress-fill"></div>
+  </div>
+
+  <!-- =========================================================
+       WELCOME ENVELOPE CURTAIN
+       ========================================================= -->
+  <div id="welcome-curtain" class="welcome-curtain" role="dialog" aria-modal="true" aria-label="Open your letter">
+    <div class="curtain-backdrop-glow"></div>
+    <div class="curtain-card">
+      <p class="curtain-eyebrow">sealed with way too much affection</p>
+      <div class="envelope-stage" id="envelope-stage">
+        <div class="env-back"></div>
+        <div class="env-letter-peek">
+          <span class="peek-line short"></span>
+          <span class="peek-line"></span>
+          <span class="peek-line"></span>
+          <span class="peek-script">for you, always</span>
+        </div>
+        <div class="env-side env-left"></div>
+        <div class="env-side env-right"></div>
+        <div class="env-bottom"></div>
+        <div class="env-flap"></div>
+        <button id="wax-seal-btn" class="wax-seal-btn" type="button" aria-label="Break the wax seal and enter">
+          <span class="wax-seal-ring"></span>
+          <svg viewBox="0 0 24 24" class="wax-heart" aria-hidden="true">
+            <path d="M12 20.5s-7.4-4.7-9.6-9.1C.8 8.2 2.6 4.5 6.3 4.5c2.1 0 3.7 1.1 4.7 2.5h2c1-1.4 2.6-2.5 4.7-2.5 3.7 0 5.5 3.7 3.9 6.9-2.2 4.4-9.6 9.1-9.6 9.1z" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+      <h1 class="curtain-title">A Quiet Little Universe,<br /><em>Made Only For You</em></h1>
+      <p class="curtain-sub">Take a breath, get cozy, turn the sound on if you want a tiny music-box chime, and tap the rose seal when you&rsquo;re ready.</p>
+      <div class="curtain-actions">
+        <button id="enter-site-btn" class="btn-primary" type="button">Open Your Letter</button>
+        <button id="curtain-music-btn" class="btn-ghost" type="button" aria-pressed="false">
+          <span class="music-dot"></span> Music Box: Off
+        </button>
+      </div>
+      <p class="curtain-footnote">no rush &middot; scroll slowly &middot; every little corner hides something</p>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       STICKY NAVIGATION
+       ========================================================= -->
+  <header class="site-header" id="site-header">
+    <nav class="nav-inner" aria-label="Main navigation">
+      <a href="#hero" class="brand-mark">
+        <svg viewBox="0 0 24 24" class="brand-heart" aria-hidden="true">
+          <path d="M12 20.5s-7.4-4.7-9.6-9.1C.8 8.2 2.6 4.5 6.3 4.5c2.1 0 3.7 1.1 4.7 2.5h2c1-1.4 2.6-2.5 4.7-2.5 3.7 0 5.5 3.7 3.9 6.9-2.2 4.4-9.6 9.1-9.6 9.1z" fill="currentColor"/>
+        </svg>
+        <span id="nav-brand-label">for you</span>
+      </a>
+      <button class="mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="Toggle menu" aria-expanded="false">
+        <span></span><span></span>
+      </button>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="#prelude">Prelude</a></li>
+        <li><a href="#her">Her</a></li>
+        <li><a href="#truth">The Essay</a></li>
+        <li><a href="#us">Us</a></li>
+        <li><a href="#fun">Surprises</a></li>
+        <li><a href="#letters">Open When</a></li>
+        <li><a href="#finale">Forever</a></li>
+      </ul>
+      <div class="nav-tools">
+        <button id="theme-toggle-btn" class="icon-pill" type="button" title="Switch reading light" aria-label="Toggle reading warmth">
+          <span class="pill-glyph" id="theme-glyph">&#9790;</span>
+        </button>
+        <button id="music-toggle-btn" class="icon-pill" type="button" title="Toggle music box chime" aria-label="Toggle music box" aria-pressed="false">
+          <span class="pill-glyph" id="music-glyph">&#9834;</span>
+        </button>
+        <button id="heart-shower-btn" class="icon-pill accent-pill" type="button" title="Send a petal shower" aria-label="Send a shower of petals and hearts">
+          &#10084;
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <!-- =========================================================
+         HERO COVER
+         ========================================================= -->
+    <section id="hero" class="hero-section">
+      <!-- Handcrafted inline botanical line art -->
+      <svg class="botanical hero-botanical-left" viewBox="0 0 220 340" aria-hidden="true">
+        <path d="M18 330 C35 250, 72 195, 118 148 C154 112, 185 72, 198 18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+        <path d="M68 232 C42 214, 24 214, 14 228 C34 240, 52 242, 68 232 Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1"/>
+        <path d="M98 182 C128 182, 152 170, 162 152 C136 146, 112 156, 98 182 Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1"/>
+        <path d="M132 132 C104 114, 84 94, 78 72 C106 76, 126 96, 132 132 Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1"/>
+        <path d="M162 88 C186 84, 204 72, 212 52 C188 48, 170 62, 162 88 Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1"/>
+        <circle cx="198" cy="18" r="7" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1"/>
+        <circle cx="198" cy="18" r="2.2" fill="currentColor"/>
+      </svg>
+
+      <div class="container hero-grid">
+        <div class="hero-copy reveal">
+          <div class="eyebrow-row">
+            <span class="eyebrow-dash"></span>
+            <span class="eyebrow-text" id="hero-eyebrow">edition no. 01 &middot; dedicated to my favorite soul</span>
+          </div>
+          <h1 class="hero-title">
+            To the girl who turned<br />
+            ordinary days into<br />
+            <span class="script-accent">my favorite memories.</span>
+          </h1>
+          <p class="hero-lead" id="hero-lead">
+            I couldn&rsquo;t fit everything I feel for you into a text message, a birthday caption, or a three-minute phone call. So I built you a slow, soft, slightly ridiculous pink corner of the internet &mdash; full of photos, long honest essays, tiny secrets, and all the ways I love having you in my life.
+          </p>
+
+          <div class="hero-stats" id="hero-stats">
+            <div class="stat-card">
+              <span class="stat-value" id="stat-counter-value">19</span>
+              <span class="stat-label" id="stat-counter-label">keepsake photo frames</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value" id="stat-essays-value">4</span>
+              <span class="stat-label">long honest essays</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value" id="stat-surprises-value">36+</span>
+              <span class="stat-label">little hidden notes</span>
+            </div>
+          </div>
+
+          <div class="hero-buttons">
+            <a href="#prelude" class="btn-primary">Begin Reading</a>
+            <a href="#fun" class="btn-secondary">Jump to Surprises</a>
+          </div>
+        </div>
+
+        <div class="hero-visual reveal delay-1">
+          <div class="hero-frame-wrap">
+            <span class="washi-tape tape-top-left" aria-hidden="true"></span>
+            <span class="washi-tape tape-top-right" aria-hidden="true"></span>
+            <button class="photo-card hero-polaroid" type="button" data-photo-id="hero-cover" aria-label="View cover photo larger">
+              <div class="photo-slot aspect-portrait" data-photo-slot="hero-cover"></div>
+              <div class="polaroid-caption-row">
+                <span class="handwritten-caption" id="hero-photo-caption">the very picture my heart keeps bookmarked</span>
+                <span class="tiny-stamp">01</span>
+              </div>
+            </button>
+            <div class="floating-note-chip">
+              <span class="chip-heart">&#10084;</span>
+              <span id="hero-chip-text">bestie, safe place, &amp; more</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <a href="#prelude" class="scroll-cue" aria-label="Scroll down to prelude">
+        <span>scroll softly</span>
+        <span class="scroll-line"></span>
+      </a>
+    </section>
+
+    <!-- =========================================================
+         CHAPTER I: PRELUDE ESSAY
+         ========================================================= -->
+    <section id="prelude" class="section-pad prelude-section">
+      <div class="container narrow-container">
+        <div class="chapter-header reveal">
+          <span class="chapter-numeral">Chapter I</span>
+          <h2 class="chapter-title">Why I Built You a Whole Place on the Internet</h2>
+          <div class="floral-rule" aria-hidden="true">
+            <span></span>
+            <svg viewBox="0 0 28 28"><path d="M14 4c2.4 4.2 5.8 5.8 10 6-4.2 2.4-5.8 5.8-6 10-2.4-4.2-5.8-5.8-10-6 4.2-2.4 5.8-5.8 6-10z" fill="currentColor"/></svg>
+            <span></span>
+          </div>
+        </div>
+
+        <article class="essay-sheet reveal" id="essay-prelude"></article>
+
+        <!-- Chapter quick ribbon -->
+        <div class="mini-promise-ribbon reveal">
+          <span>&#10047; Best read with tea, iced coffee, or blanket-burrito mode</span>
+          <span>&#10047; Zero rush &mdash; come back anytime you need a smile</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         CHAPTER II: HER SOLO SPOTLIGHT
+         ========================================================= -->
+    <section id="her" class="section-pad her-section">
+      <div class="container">
+        <div class="chapter-header reveal">
+          <span class="chapter-numeral">Chapter II &middot; Her</span>
+          <h2 class="chapter-title">The Girl Who Is Effortlessly Herself</h2>
+          <p class="chapter-subtitle">Six frames of you just existing &mdash; which somehow happens to be my favorite view in every room.</p>
+          <div class="floral-rule" aria-hidden="true">
+            <span></span>
+            <svg viewBox="0 0 28 28"><path d="M14 4c2.4 4.2 5.8 5.8 10 6-4.2 2.4-5.8 5.8-6 10-2.4-4.2-5.8-5.8-10-6 4.2-2.4 5.8-5.8 6-10z" fill="currentColor"/></svg>
+            <span></span>
+          </div>
+        </div>
+
+        <div class="filter-pills reveal" role="tablist" aria-label="Filter solo photos">
+          <button class="filter-pill is-active" type="button" data-her-filter="all">All Moments</button>
+          <button class="filter-pill" type="button" data-her-filter="radiant">Radiant</button>
+          <button class="filter-pill" type="button" data-her-filter="candid">Candid</button>
+          <button class="filter-pill" type="button" data-her-filter="cozy">Cozy</button>
+          <button class="filter-pill" type="button" data-her-filter="chaotic">Chaotic</button>
+        </div>
+
+        <div class="her-gallery" id="her-gallery"></div>
+
+        <!-- Essay beside her photos -->
+        <div class="split-essay-wrap reveal">
+          <aside class="side-margin-note">
+            <p class="margin-script">&ldquo;some people enter your life gently, and before you notice, they are the whole climate.&rdquo;</p>
+            <div class="margin-tags">
+              <span>soft-hearted</span>
+              <span>ridiculously funny</span>
+              <span>fiercely real</span>
+              <span>irreplaceable</span>
+            </div>
+          </aside>
+          <article class="essay-sheet compact-sheet" id="essay-her"></article>
+        </div>
+
+        <!-- Interactive flip cards: Little things I notice -->
+        <div class="notice-block reveal">
+          <div class="sub-header">
+            <span class="sub-eyebrow">interactive keepsake &middot; tap every card</span>
+            <h3 class="sub-title">Twelve Little Things I Notice About You</h3>
+            <p class="sub-desc">Things you probably don&rsquo;t even realize you do &mdash; that quietly became my favorite parts of knowing you.</p>
+          </div>
+          <div class="notice-grid" id="notice-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         CHAPTER III: THE DEEP HONEST ESSAY
+         ========================================================= -->
+    <section id="truth" class="section-pad truth-section">
+      <div class="container narrow-container">
+        <div class="chapter-header reveal">
+          <span class="chapter-numeral">Chapter III &middot; From the Core</span>
+          <h2 class="chapter-title">What You Mean to Me<br /><em>(The Whole Truth, Unedited)</em></h2>
+          <div class="floral-rule" aria-hidden="true">
+            <span></span>
+            <svg viewBox="0 0 28 28"><path d="M14 4c2.4 4.2 5.8 5.8 10 6-4.2 2.4-5.8 5.8-6 10-2.4-4.2-5.8-5.8-10-6 4.2-2.4 5.8-5.8 6-10z" fill="currentColor"/></svg>
+            <span></span>
+          </div>
+        </div>
+
+        <article class="love-letter-card reveal" id="essay-truth"></article>
+
+        <blockquote class="pull-quote-banner reveal">
+          <span class="quote-mark">&ldquo;</span>
+          <p id="pull-quote-text">Loving you as a person isn&rsquo;t a decision I made once. It&rsquo;s a hundred tiny discoveries that keep arriving every week, and somehow every single one makes me grateful we exist in the same lifetime.</p>
+        </blockquote>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         CHAPTER IV: US TOGETHER GALLERY & TIMELINE
+         ========================================================= -->
+    <section id="us" class="section-pad us-section">
+      <div class="container">
+        <div class="chapter-header reveal">
+          <span class="chapter-numeral">Chapter IV &middot; Us</span>
+          <h2 class="chapter-title">The Story I&rsquo;d Relive a Thousand Times</h2>
+          <p class="chapter-subtitle">Six frames of us being completely, unapologetically ourselves &mdash; plus the little chapters that got us here.</p>
+          <div class="floral-rule" aria-hidden="true">
+            <span></span>
+            <svg viewBox="0 0 28 28"><path d="M14 4c2.4 4.2 5.8 5.8 10 6-4.2 2.4-5.8 5.8-6 10-2.4-4.2-5.8-5.8-10-6 4.2-2.4 5.8-5.8 6-10z" fill="currentColor"/></svg>
+            <span></span>
+          </div>
+        </div>
+
+        <div class="view-toggle-bar reveal">
+          <span class="view-label">Display as:</span>
+          <div class="segmented-control" role="group" aria-label="Gallery layout">
+            <button type="button" class="seg-btn is-active" data-us-view="scrapbook">Scrapbook</button>
+            <button type="button" class="seg-btn" data-us-view="filmstrip">Filmstrip</button>
+          </div>
+        </div>
+
+        <div class="us-gallery scrapbook-mode" id="us-gallery"></div>
+
+        <!-- Timeline: Little Chapters of Us -->
+        <div class="timeline-block">
+          <div class="sub-header reveal">
+            <span class="sub-eyebrow">memory lane</span>
+            <h3 class="sub-title">Four Chapters of Becoming &ldquo;Us&rdquo;</h3>
+            <p class="sub-desc">Tap &ldquo;Read the fuller memory&rdquo; on any chapter to open the story tucked behind the photo.</p>
+          </div>
+          <div class="timeline-list" id="timeline-list"></div>
+        </div>
+
+        <!-- Essay about Us -->
+        <div class="narrow-container us-essay-wrap reveal">
+          <article class="essay-sheet" id="essay-us"></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         CHAPTER V: FUN CORNER & SURPRISES
+         ========================================================= -->
+    <section id="fun" class="section-pad fun-section">
+      <div class="container">
+        <div class="chapter-header reveal">
+          <span class="chapter-numeral">Chapter V &middot; Play &amp; Surprises</span>
+          <h2 class="chapter-title">Because Reading Isn&rsquo;t the Only Fun Part</h2>
+          <p class="chapter-subtitle">A tiny arcade made of pink paper, secret notes, shiny foil scratch cards, and coupons you can actually cash in.</p>
+          <div class="floral-rule" aria-hidden="true">
+            <span></span>
+            <svg viewBox="0 0 28 28"><path d="M14 4c2.4 4.2 5.8 5.8 10 6-4.2 2.4-5.8 5.8-6 10-2.4-4.2-5.8-5.8-10-6 4.2-2.4 5.8-5.8 6-10z" fill="currentColor"/></svg>
+            <span></span>
+          </div>
+        </div>
+
+        <!-- Surprise 1: Jar of Reasons -->
+        <div class="surprise-panel jar-panel reveal">
+          <div class="jar-visual-col">
+            <button id="note-jar-btn" class="note-jar-btn" type="button" aria-label="Pull a random note from the jar">
+              <svg viewBox="0 0 220 265" class="jar-svg" aria-hidden="true">
+                <!-- Lid -->
+                <rect x="64" y="14" width="92" height="22" rx="8" fill="#f3c5d4" stroke="#b96d87" stroke-width="2.5"/>
+                <rect x="58" y="32" width="104" height="14" rx="6" fill="#e9a9bf" stroke="#b96d87" stroke-width="2.5"/>
+                <!-- Ribbon bow -->
+                <path d="M64 46 C44 36, 36 58, 60 60" fill="#f8dbe5" stroke="#b96d87" stroke-width="2"/>
+                <path d="M156 46 C176 36, 184 58, 160 60" fill="#f8dbe5" stroke="#b96d87" stroke-width="2"/>
+                <!-- Jar Glass -->
+                <path d="M64 46 L156 46 C182 54, 194 78, 194 112 L194 212 C194 238, 174 252, 146 252 L74 252 C46 252, 26 238, 26 212 L26 112 C26 78, 38 54, 64 46 Z" fill="#fff9fb" fill-opacity="0.88" stroke="#c8819a" stroke-width="2.8"/>
+                <!-- Highlight streak -->
+                <path d="M46 108 C46 86, 56 68, 70 60" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" opacity="0.85"/>
+                <!-- Cute folded paper stars inside -->
+                <g class="jar-stars-group">
+                  <rect x="52" y="200" width="26" height="16" rx="4" transform="rotate(-14 65 208)" fill="#f9d2df" stroke="#c97f98" stroke-width="1.4"/>
+                  <rect x="84" y="210" width="28" height="17" rx="4" transform="rotate(9 98 218)" fill="#ffe5ee" stroke="#c97f98" stroke-width="1.4"/>
+                  <rect x="118" y="202" width="28" height="16" rx="4" transform="rotate(-8 132 210)" fill="#f4bccf" stroke="#b96d87" stroke-width="1.4"/>
+                  <rect x="148" y="198" width="24" height="15" rx="4" transform="rotate(18 160 205)" fill="#fde9f0" stroke="#c97f98" stroke-width="1.4"/>
+                  <rect x="64" y="176" width="28" height="16" rx="4" transform="rotate(12 78 184)" fill="#f6c7d7" stroke="#c97f98" stroke-width="1.4"/>
+                  <rect x="102" y="182" width="28" height="17" rx="4" transform="rotate(-11 116 190)" fill="#fff0f5" stroke="#c97f98" stroke-width="1.4"/>
+                  <rect x="136" y="172" width="26" height="16" rx="4" transform="rotate(7 149 180)" fill="#f8d4e1" stroke="#c97f98" stroke-width="1.4"/>
+                  <rect x="78" y="150" width="26" height="15" rx="4" transform="rotate(-18 91 157)" fill="#ffe6ef" stroke="#c97f98" stroke-width="1.4"/>
+                  <rect x="116" y="152" width="27" height="16" rx="4" transform="rotate(15 129 160)" fill="#f3bfd0" stroke="#b96d87" stroke-width="1.4"/>
+                  <circle cx="56" cy="158" r="5" fill="#d97597" opacity="0.7"/>
+                  <circle cx="158" cy="148" r="4.5" fill="#e59bb4" opacity="0.75"/>
+                  <circle cx="100" cy="134" r="4" fill="#d97597" opacity="0.6"/>
+                  <circle cx="134" cy="126" r="3.5" fill="#f0b6c9" opacity="0.9"/>
+                </g>
+                <!-- Jar label -->
+                <rect x="60" y="96" width="100" height="44" rx="8" fill="#ffffff" stroke="#d89ab0" stroke-width="1.6"/>
+                <text x="110" y="116" text-anchor="middle" font-family="Georgia, serif" font-size="13" fill="#6b3549" font-style="italic">reasons I</text>
+                <text x="110" y="131" text-anchor="middle" font-family="Georgia, serif" font-size="12" fill="#a85573" letter-spacing="1.2">ADORE YOU</text>
+              </svg>
+              <span class="jar-tap-hint">Tap the jar!</span>
+            </button>
+          </div>
+          <div class="jar-content-col">
+            <span class="surprise-badge">Surprise 01 &middot; Glass Note Jar</span>
+            <h3 class="panel-title">The Jar of Little Notes &amp; Reasons</h3>
+            <p class="panel-desc">36 tiny folded notes tucked inside. Pull one whenever you want a laugh, a reminder, or a quiet blush.</p>
+            <div class="drawn-note-card" id="drawn-note-card" aria-live="polite">
+              <span class="note-index" id="note-index">note #00 of 36</span>
+              <p class="drawn-note-text" id="drawn-note-text">Tap the pink jar on the left (or the button below) to unfold your first note.</p>
+              <span class="note-tag" id="note-tag">waiting patiently</span>
+            </div>
+            <div class="jar-actions">
+              <button id="pull-note-btn" class="btn-primary" type="button">Pull a Note</button>
+              <button id="shake-jar-btn" class="btn-secondary" type="button">Shake the Jar</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Surprise 2: Interactive Quiz -->
+        <div class="surprise-panel quiz-panel reveal">
+          <div class="panel-head-center">
+            <span class="surprise-badge">Surprise 02 &middot; Tiny Quiz</span>
+            <h3 class="panel-title">How Well Do We Know Our Own Magic?</h3>
+            <p class="panel-desc">No wrong answers allowed &mdash; literally every button comes with love and zero judgment.</p>
+          </div>
+          <div class="quiz-box" id="quiz-box"></div>
+        </div>
+
+        <!-- Surprise 3: Foil Scratch Cards -->
+        <div class="surprise-panel scratch-panel reveal">
+          <div class="panel-head-center">
+            <span class="surprise-badge">Surprise 03 &middot; Scratch-to-Reveal</span>
+            <h3 class="panel-title">Rose-Gold Secret Tickets</h3>
+            <p class="panel-desc">Drag your finger or mouse across the shimmery pink foil to uncover three secret promises underneath.</p>
+          </div>
+          <div class="scratch-grid" id="scratch-grid"></div>
+        </div>
+
+        <!-- Surprise 4: Coupon Book -->
+        <div class="surprise-panel coupon-panel reveal">
+          <div class="panel-head-center">
+            <span class="surprise-badge">Surprise 04 &middot; Redeem Anytime</span>
+            <h3 class="panel-title">Official Bestie (&amp; More) Coupon Book</h3>
+            <p class="panel-desc">Tap &ldquo;Stamp &amp; Redeem&rdquo; to claim one &mdash; it saves right here on your device, and honestly? None of them ever expire.</p>
+          </div>
+          <div class="coupon-grid" id="coupon-grid"></div>
+          <div class="coupon-footer-row">
+            <span id="coupon-count-status">0 of 8 redeemed so far</span>
+            <button id="reset-coupons-btn" class="text-link-btn" type="button">Reset stamps</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         CHAPTER VI: OPEN WHEN ENVELOPES
+         ========================================================= -->
+    <section id="letters" class="section-pad letters-section">
+      <div class="container">
+        <div class="chapter-header reveal">
+          <span class="chapter-numeral">Chapter VI &middot; Keepsake Envelopes</span>
+          <h2 class="chapter-title">&ldquo;Open When&hellip;&rdquo; Letters</h2>
+          <p class="chapter-subtitle">Six envelopes sealed with blush wax. Open the one your heart needs today &mdash; or read all six right now. I won&rsquo;t tell.</p>
+          <div class="floral-rule" aria-hidden="true">
+            <span></span>
+            <svg viewBox="0 0 28 28"><path d="M14 4c2.4 4.2 5.8 5.8 10 6-4.2 2.4-5.8 5.8-6 10-2.4-4.2-5.8-5.8-10-6 4.2-2.4 5.8-5.8 6-10z" fill="currentColor"/></svg>
+            <span></span>
+          </div>
+        </div>
+
+        <div class="envelopes-grid" id="envelopes-grid"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         CHAPTER VII: FINALE & SECRET ROOM
+         ========================================================= -->
+    <section id="finale" class="section-pad finale-section">
+      <div class="container narrow-container">
+        <div class="chapter-header reveal">
+          <span class="chapter-numeral">Chapter VII &middot; And More</span>
+          <h2 class="chapter-title">If I Had to Choose You in Every Lifetime</h2>
+          <div class="floral-rule" aria-hidden="true">
+            <span></span>
+            <svg viewBox="0 0 28 28"><path d="M14 4c2.4 4.2 5.8 5.8 10 6-4.2 2.4-5.8 5.8-6 10-2.4-4.2-5.8-5.8-10-6 4.2-2.4 5.8-5.8 6-10z" fill="currentColor"/></svg>
+            <span></span>
+          </div>
+        </div>
+
+        <div class="finale-letter-layout reveal">
+          <article class="essay-sheet finale-sheet" id="essay-finale"></article>
+          <div class="bonus-polaroid-float">
+            <span class="washi-tape tape-mini" aria-hidden="true"></span>
+            <button class="photo-card mini-polaroid" type="button" data-photo-id="bonus-polaroid" aria-label="View bonus polaroid">
+              <div class="photo-slot aspect-square" data-photo-slot="bonus-polaroid"></div>
+              <p class="handwritten-caption small-cap" id="bonus-photo-caption">tucked inside the final letter</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- Closing wide photo -->
+        <div class="closing-photo-wrap reveal">
+          <button class="photo-card closing-frame" type="button" data-photo-id="closing-forever" aria-label="View closing photo">
+            <div class="photo-slot aspect-wide" data-photo-slot="closing-forever"></div>
+            <div class="polaroid-caption-row">
+              <span class="handwritten-caption" id="closing-photo-caption">my favorite kind of forever starts right here</span>
+              <span class="tiny-stamp">&#10084;</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- Hidden Secret Starry Room trigger -->
+        <div class="secret-trigger-card reveal">
+          <p class="secret-eyebrow">pst&hellip; you made it all the way to the end</p>
+          <h3 class="secret-title">There is one last quiet secret hidden behind this star.</h3>
+          <button id="open-secret-btn" class="secret-star-btn" type="button">
+            <span class="star-glow">&#10022;</span>
+            Unlock the Quiet Secret
+          </button>
+        </div>
+
+        <!-- Reply / Write back keepsake box -->
+        <div class="reply-card reveal">
+          <span class="sub-eyebrow">write back to me</span>
+          <h3 class="sub-title">Leave a Little Note Right Here</h3>
+          <p class="sub-desc">Write your favorite part, a dramatic reaction, or anything on your mind. Save it on this page or copy it to text right back to me.</p>
+          <textarea id="reply-textarea" class="reply-textarea" rows="4" placeholder="Okay wait... I just read the whole thing and..."></textarea>
+          <div class="reply-actions">
+            <button id="save-reply-btn" class="btn-primary" type="button">Seal My Note</button>
+            <button id="copy-reply-btn" class="btn-secondary" type="button">Copy to Send Me</button>
+          </div>
+          <div id="saved-reply-display" class="saved-reply-display" hidden></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p class="footer-script" id="footer-signature">Made slowly, thoughtfully, and entirely from the heart.</p>
+    <p class="footer-meta">Zero frameworks &middot; zero borrowed templates &middot; 100% hand-written for one very unforgettable person.</p>
+    <a href="#hero" class="back-top-link">&uarr; back to the top</a>
+  </footer>
+
+  <!-- =========================================================
+       MODALS: PHOTO LIGHTBOX, LETTER, MEMORY, SECRET SKY
+       ========================================================= -->
+  <!-- Lightbox Modal -->
+  <div id="lightbox-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Photo keepsake viewer" hidden>
+    <div class="modal-backdrop" data-close-modal="lightbox-modal"></div>
+    <div class="lightbox-card">
+      <button class="modal-close-btn" type="button" data-close-modal="lightbox-modal" aria-label="Close photo">&times;</button>
+      <div class="lightbox-media" id="lightbox-media"></div>
+      <div class="lightbox-info">
+        <span class="lightbox-tag" id="lightbox-tag">keepsake</span>
+        <h3 class="lightbox-title" id="lightbox-title">Photo title</h3>
+        <p class="lightbox-story" id="lightbox-story"></p>
+        <div class="lightbox-nav">
+          <button id="lb-prev-btn" class="btn-ghost small-btn" type="button">&larr; Previous</button>
+          <span class="lb-counter" id="lb-counter">1 / 19</span>
+          <button id="lb-next-btn" class="btn-ghost small-btn" type="button">Next &rarr;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Letter / Open When Modal -->
+  <div id="letter-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Open when letter" hidden>
+    <div class="modal-backdrop" data-close-modal="letter-modal"></div>
+    <div class="stationery-modal">
+      <button class="modal-close-btn" type="button" data-close-modal="letter-modal" aria-label="Close letter">&times;</button>
+      <div class="stationery-stamp-top">&#10084;</div>
+      <span class="stationery-eyebrow" id="letter-eyebrow">open when...</span>
+      <h3 class="stationery-title" id="letter-title"></h3>
+      <div class="stationery-body" id="letter-body"></div>
+      <p class="stationery-signoff" id="letter-signoff"></p>
+    </div>
+  </div>
+
+  <!-- Secret Starry Sky Overlay -->
+  <div id="secret-modal" class="secret-overlay" role="dialog" aria-modal="true" aria-label="Secret night sky message" hidden>
+    <canvas id="star-canvas" aria-hidden="true"></canvas>
+    <button class="secret-close-btn" type="button" data-close-modal="secret-modal" aria-label="Close secret room">&times;</button>
+    <div class="secret-inner">
+      <span class="secret-badge">&#10022; the hidden constellation &#10022;</span>
+      <h2 class="secret-modal-title">Okay, the truth without hiding behind jokes:</h2>
+      <div class="secret-modal-body" id="secret-modal-body"></div>
+      <div class="secret-modal-actions">
+        <button id="wish-burst-btn" class="btn-primary glow-btn" type="button">Make a Wish With Me &#10084;</button>
+        <button class="btn-ghost light-ghost" type="button" data-close-modal="secret-modal">Back to Our Pink Page</button>
+      </div>
+      <p class="wish-feedback" id="wish-feedback" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <!-- Subtle toast notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="content.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
